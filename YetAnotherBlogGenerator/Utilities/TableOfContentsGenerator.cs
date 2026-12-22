@@ -22,19 +22,21 @@ public class TableOfContentsGenerator : ITableOfContentsGenerator {
     if (isLegacy) {
       headings = doc.DocumentNode
           .SelectNodes2("//section")
+          .Where(section => section.Id != null && section.SelectSingleNode(InnerHeadingXPath).InnerText != null)
           .Select(section => {
             var h = section.SelectSingleNode(InnerHeadingXPath);
             return new Heading(
-                Anchor: section.Id,
-                Title: HttpUtility.HtmlEncode(h.InnerText),
+                Anchor: section.Id!,
+                Title: HttpUtility.HtmlEncode(h.InnerText!),
                 Level: GetLevel(h.Name));
           });
     } else {
       headings = doc.DocumentNode
           .SelectNodes2(GlobalHeadingXPath)
+          .Where(h => h.Id != null && h.InnerText != null)
           .Select(h => new Heading(
-              Anchor: h.Id,
-              Title: HttpUtility.HtmlEncode(h.InnerText),
+              Anchor: h.Id!,
+              Title: HttpUtility.HtmlEncode(h.InnerText!),
               Level: GetLevel(h.Name)));
     }
 

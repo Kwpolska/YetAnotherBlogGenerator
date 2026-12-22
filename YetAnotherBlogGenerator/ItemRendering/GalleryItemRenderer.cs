@@ -2,10 +2,7 @@
 // Copyright © 2025-2026, Chris Warrick. All rights reserved.
 // Licensed under the 3-clause BSD license.
 
-using System.Globalization;
-using System.Text;
 using CsvHelper;
-using CsvHelper.Configuration;
 using ImageMagick;
 using YetAnotherBlogGenerator.Cache;
 using YetAnotherBlogGenerator.Items;
@@ -19,10 +16,9 @@ internal class GalleryItemRenderer(ICacheService cacheService) : ISingleItemRend
   public Task<RenderResult> RenderItem(SourceItem item) {
     var html = (string)item.Meta.CustomFields.GetValueOrDefault(MetaFields.GalleryIntroHtml, "");
 
-    using var reader = new StringReader(item.Source);
     var sourceDirectory = Path.GetDirectoryName(item.SourcePath)!;
-    var config = new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = "\t", Encoding = Encoding.UTF8 };
-    using var csv = new CsvReader(reader, config);
+    var options = new CsvReaderOptions { Separator = '\t' };
+    using var csv = CsvReader.FromText(item.Source, options);
     var csvImages = csv.GetRecords<CsvGalleryImage>().ToArray();
     var images = csvImages.Select(i => GetImageDetails(sourceDirectory, i)).ToArray();
 
