@@ -22,12 +22,12 @@ public class TableOfContentsGenerator : ITableOfContentsGenerator {
     if (isLegacy) {
       headings = doc.DocumentNode
           .SelectNodes2("//section")
-          .Where(section => section.Id != null && section.SelectSingleNode(InnerHeadingXPath).InnerText != null)
+          .Where(section => section.Id != null && section.SelectSingleNode(InnerHeadingXPath)?.InnerText != null)
           .Select(section => {
             var h = section.SelectSingleNode(InnerHeadingXPath);
             return new Heading(
                 Anchor: section.Id!,
-                Title: HttpUtility.HtmlEncode(h.InnerText!),
+                Title: HttpUtility.HtmlEncode(h!.InnerText!),
                 Level: GetLevel(h.Name));
           });
     } else {

@@ -2,6 +2,7 @@
 // Copyright © 2025-2026, Chris Warrick. All rights reserved.
 // Licensed under the 3-clause BSD license.
 
+using System.Runtime.CompilerServices;
 using Fluid;
 using Fluid.Values;
 using Fluid.ViewEngine;
@@ -26,37 +27,13 @@ internal class TemplateEngine : ITemplateEngine {
     var options = new FluidViewEngineOptions();
     options.Parser = new FluidViewParser(new FluidParserOptions() { AllowFunctions = true });
     var templateFolder = Path.Join(configuration.SourceRoot, CommonFolders.Templates);
-    options.ViewsFileProvider = new PhysicalFileProvider(templateFolder);
-    options.PartialsFileProvider = new PhysicalFileProvider(templateFolder);
-    options.TemplateOptions.FileProvider = new PhysicalFileProvider(templateFolder);
-    options.TemplateOptions.MemberAccessStrategy = new UnsafeMemberAccessStrategy();
-    options.TemplateOptions.MemberAccessStrategy.Register<DirectoryTreeDirectory>();
-    options.TemplateOptions.MemberAccessStrategy.Register<DirectoryTreeEntry>();
-    options.TemplateOptions.MemberAccessStrategy.Register<DirectoryTreeGroup>();
-    options.TemplateOptions.MemberAccessStrategy.Register<DirectoryTreeGroupModel>();
-    options.TemplateOptions.MemberAccessStrategy.Register<DirectoryTreeItem>();
-    options.TemplateOptions.MemberAccessStrategy.Register<GalleryData>();
-    options.TemplateOptions.MemberAccessStrategy.Register<GalleryImage>();
-    options.TemplateOptions.MemberAccessStrategy.Register<GuideMeta>();
-    options.TemplateOptions.MemberAccessStrategy.Register<Item>();
-    options.TemplateOptions.MemberAccessStrategy.Register<ItemGroupModel>();
-    options.TemplateOptions.MemberAccessStrategy.Register<ItemGroup>();
-    options.TemplateOptions.MemberAccessStrategy.Register<ItemMeta>();
-    options.TemplateOptions.MemberAccessStrategy.Register<ItemModel>();
-    options.TemplateOptions.MemberAccessStrategy.Register<Link>();
-    options.TemplateOptions.MemberAccessStrategy.Register<LinkGroup>();
-    options.TemplateOptions.MemberAccessStrategy.Register<LinkGroupItem>();
-    options.TemplateOptions.MemberAccessStrategy.Register<LinkGroupModel>();
-    options.TemplateOptions.MemberAccessStrategy.Register<MenuItem>();
-    options.TemplateOptions.MemberAccessStrategy.Register<NavigationGroup>();
-    options.TemplateOptions.MemberAccessStrategy.Register<NavigationGroupItem>();
-    options.TemplateOptions.MemberAccessStrategy.Register<ProjectMeta>();
-    options.TemplateOptions.MemberAccessStrategy.IgnoreCasing = true;
-    options.TemplateOptions.Filters.AddFilter("link", GetLink);
-    options.TemplateOptions.Filters.AddFilter("categoryColor", GetCategoryColor);
-    options.TemplateOptions.Filters.AddFilter("listingSourceUrl", GetListingSourceUrl);
-    options.TemplateOptions.Filters.AddFilter("projectDevStatus", GetDevStatus);
-    options.TemplateOptions.Filters.AddFilter("cacheBusting", GetCacheBustedUrl);
+    options.ViewsFileProvider = new FileProviderTemplateFileProvider(new PhysicalFileProvider(templateFolder));
+    options.PartialsFileProvider = new FileProviderTemplateFileProvider(new PhysicalFileProvider(templateFolder));
+    options.TemplateOptionsBuilder.AddFilter("link", GetLink);
+    options.TemplateOptionsBuilder.AddFilter("categoryColor", GetCategoryColor);
+    options.TemplateOptionsBuilder.AddFilter("listingSourceUrl", GetListingSourceUrl);
+    options.TemplateOptionsBuilder.AddFilter("projectDevStatus", GetDevStatus);
+    options.TemplateOptionsBuilder.AddFilter("cacheBusting", GetCacheBustedUrl);
     _renderer = new FluidViewRenderer(options);
     _templateOptions = options.TemplateOptions;
     _cacheBustingService = cacheBustingService;
@@ -65,13 +42,13 @@ internal class TemplateEngine : ITemplateEngine {
 
   private static ValueTask<FluidValue> GetCategoryColor(FluidValue input, FilterArguments arguments,
       TemplateContext context) =>
-      new StringValue(
-          (context.Model.ToObjectValue() as IModelBase)
-          ?.CategoryColors.GetValueOrDefault(input.ToStringValue())
+      StringValue.Create(
+          (context.Model.ToObjectValue(context) as IModelBase)
+          ?.CategoryColors.GetValueOrDefault(input.ToStringValue(context))
           ?? "red");
 
   private static ValueTask<FluidValue> GetDevStatus(FluidValue input, FilterArguments arguments,
-      TemplateContext context) => input.ToNumberValue() switch {
+      TemplateContext context) => input.ToNumberValue(context) switch {
       1 => DevStatusBadge("default", "Planning"),
       2 => DevStatusBadge("danger", "Pre-Alpha"),
       3 => DevStatusBadge("warning", "Alpha"),
@@ -84,30 +61,30 @@ internal class TemplateEngine : ITemplateEngine {
 
   private ValueTask<FluidValue> GetCacheBustedUrl(FluidValue input, FilterArguments arguments,
       TemplateContext context) {
-    var url = input.ToStringValue();
-    return new StringValue(_cacheBustingService.Get(url));
+    var url = input.ToStringValue(context);
+    return StringValue.Create(_cacheBustingService.Get(url));
   }
 
   private static ValueTask<FluidValue> DevStatusBadge(string className, string label)
-    => new StringValue($"""<span class="badge rounded-pill text-bg-{className}">{label}</span>""", encode: false);
+    => StringValue.Create($"""<span class="badge rounded-pill text-bg-{className}">{label}</span>""", encode: false);
 
   private static ValueTask<FluidValue> GetListingSourceUrl(FluidValue input, FilterArguments arguments,
       TemplateContext context) {
-    var item = (Item)(input.ToObjectValue());
+    var item = (Item)(input.ToObjectValue(context));
     var basePath = item.Url[..item.Url.LastIndexOf('.')];
-    return new StringValue(basePath);
+    return StringValue.Create(basePath);
   }
 
   private static ValueTask<FluidValue> GetLink(FluidValue input, FilterArguments arguments, TemplateContext context) {
-    var model = context.Model.ToObjectValue() as IModelBase;
+    var model = context.Model.ToObjectValue(context) as IModelBase;
 
-    var value = input.ToStringValue();
-    var result = (arguments.At(0).ToStringValue()) switch {
+    var value = input.ToStringValue(context);
+    var result = (arguments.At(0).ToStringValue(context)) switch {
         "tag" => $"/blog/tags/{value.Slugify(model?.CategoryTagSlugs)}/",
         "category" => $"/blog/tags/cat_{value.Slugify(model?.CategoryTagSlugs)}/",
         var unknown => throw new Exception($"Unknown link type {unknown}")
     };
-    return new StringValue(result);
+    return StringValue.Create(result);
   }
 
   public async Task RenderItem(Item item, NavigationGroup navigationGroup, TextWriter outputStream) {
