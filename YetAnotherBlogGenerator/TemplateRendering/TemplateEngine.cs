@@ -2,7 +2,6 @@
 // Copyright © 2025-2026, Chris Warrick. All rights reserved.
 // Licensed under the 3-clause BSD license.
 
-using System.Runtime.CompilerServices;
 using Fluid;
 using Fluid.Values;
 using Fluid.ViewEngine;
@@ -10,7 +9,6 @@ using Microsoft.Extensions.FileProviders;
 using YetAnotherBlogGenerator.Config;
 using YetAnotherBlogGenerator.Groups;
 using YetAnotherBlogGenerator.Items;
-using YetAnotherBlogGenerator.Meta;
 using YetAnotherBlogGenerator.StaticFiles;
 using YetAnotherBlogGenerator.TemplateRendering.Models;
 using YetAnotherBlogGenerator.Utilities;
