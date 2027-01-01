@@ -65,7 +65,7 @@ Some random refactorings and bug troubleshooting sessions were done with the ass
 
 ## License
 
-Copyright © 2025-2026, Chris Warrick.
+Copyright © 2025-2027, Chris Warrick.
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
